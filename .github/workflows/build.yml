@@ -1,0 +1,95 @@
+# Membangun APK HanyaJasa VCall di server GitHub (tanpa Android SDK di laptop/VPS).
+# - Push ke main / pull request: APK diunggah sebagai artifact (tab Actions → run → Artifacts).
+# - Tag vX.Y.Z: versi APK = X.Y.Z, APK RILIS bertanda tangan kunci tetap dilampirkan ke GitHub Releases.
+#   Tag tanpa secret keystore sengaja GAGAL, supaya tidak pernah terbit rilis yang ditandatangani kunci berbeda
+#   (APK seperti itu tidak bisa dipasang menimpa versi lama, dan fitur "Cek pembaruan" di aplikasi jadi percuma).
+# Secret (Settings → Secrets and variables → Actions → New repository secret), lihat README bagian "Kunci tanda tangan":
+#   VCALL_KEYSTORE_BASE64  isi base64 keystore vcall.p12
+#   VCALL_KEYSTORE_SANDI   sandi keystore (alias bawaan "vcall"; sandi kunci = sandi keystore)
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Versi & keystore
+        env:
+          KS: ${{ secrets.VCALL_KEYSTORE_BASE64 }}
+          KS_SANDI: ${{ secrets.VCALL_KEYSTORE_SANDI }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSI="${GITHUB_REF_NAME#v}"
+            [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Tag harus berbentuk vX.Y.Z (mis. v1.1.0), bukan $GITHUB_REF_NAME"; exit 1; }
+            echo "VCALL_VERSI=$VERSI" >> "$GITHUB_ENV"
+          fi
+          if [ -n "$KS" ] && [ -n "$KS_SANDI" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/vcall.p12"
+            echo "VCALL_KEYSTORE=$RUNNER_TEMP/vcall.p12" >> "$GITHUB_ENV"
+            # diagnosis aman: alias & SHA-256 sertifikat (informasi publik, bukan rahasia)
+            INFO=$(keytool -list -v -storetype PKCS12 -keystore "$RUNNER_TEMP/vcall.p12" -storepass "$KS_SANDI" 2>&1 | grep -E "^(Alias name|Nama alias)|SHA256:" | tr '\n' ' ' || true)
+            echo "::notice title=Keystore dari secret::${INFO:-tidak terbaca (sandi salah atau berkas rusak)}"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::Secret VCALL_KEYSTORE_BASE64 / VCALL_KEYSTORE_SANDI belum diisi. Rilis dibatalkan (lihat README → Kunci tanda tangan)."
+            exit 1
+          fi
+
+      - name: Build APK
+        env:
+          VCALL_KEYSTORE_SANDI: ${{ secrets.VCALL_KEYSTORE_SANDI }}
+        run: |
+          mkdir -p hasil
+          # galat Gradle ("What went wrong") ditampilkan sebagai anotasi agar terbaca tanpa membuka log
+          bangun() {
+            set +e
+            gradle --no-daemon "$1" 2>&1 | tee "gradle-$1.log"
+            local kode=${PIPESTATUS[0]}
+            set -e
+            if [ "$kode" -ne 0 ]; then
+              ringkas=$(awk '/What went wrong/{p=1} p{print} /Try:/{exit}' "gradle-$1.log" | head -40)
+              [ -n "$ringkas" ] || ringkas=$(grep -E "error:|FAILED|Exception" "gradle-$1.log" | head -30)
+              echo "::error title=Gradle $1 gagal::$(printf '%s' "$ringkas" | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')"
+              exit "$kode"
+            fi
+          }
+          if [ -n "${VCALL_KEYSTORE:-}" ]; then
+            bangun assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk hasil/HanyaJasa-VCall.apk
+          fi
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            bangun assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk hasil/HanyaJasa-VCall-debug.apk
+          fi
+          ls -la hasil
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HanyaJasa-VCall-apk
+          path: hasil/*.apk
+
+      - name: Lampirkan ke Releases (tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: hasil/HanyaJasa-VCall.apk
+          generate_release_notes: true

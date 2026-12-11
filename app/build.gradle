@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Versi diambil dari tag rilis (GitHub Actions mengisi VCALL_VERSI dari tag vX.Y.Z); tanpa tag dipakai versi bawaan.
+def versiNama = (System.getenv('VCALL_VERSI') ?: '1.0.0').trim()
+def versiBagian = versiNama.tokenize('-')[0].tokenize('.').collect { it.isInteger() ? it.toInteger() : 0 } + [0, 0, 0]
+def versiKode = versiBagian[0] * 10000 + versiBagian[1] * 100 + versiBagian[2]
+
+android {
+    namespace 'com.hanyajasa.vcall'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.hanyajasa.vcall'
+        minSdk 24
+        targetSdk 34
+        versionCode versiKode
+        versionName versiNama
+    }
+
+    signingConfigs {
+        // Rilis ditandatangani bila variabel lingkungan berikut ada (lihat README & .github/workflows/build.yml).
+        rilis {
+            def ks = System.getenv('VCALL_KEYSTORE')
+            if (ks != null && new File(ks).exists()) {
+                storeFile file(ks)
+                storePassword System.getenv('VCALL_KEYSTORE_SANDI')
+                // keystore PKCS12: sandi kunci = sandi keystore, alias bawaan "vcall"
+                keyAlias System.getenv('VCALL_KEY_ALIAS') ?: 'vcall'
+                keyPassword System.getenv('VCALL_KEY_SANDI') ?: System.getenv('VCALL_KEYSTORE_SANDI')
+            }
+            // v1 (META-INF) ikut dibuat agar alat/ambil_apk.sh di server bisa memeriksa sertifikat tanpa apksigner
+            enableV1Signing true
+            enableV2Signing true
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            def ks = System.getenv('VCALL_KEYSTORE')
+            if (ks != null && new File(ks).exists()) {
+                signingConfig signingConfigs.rilis
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

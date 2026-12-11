@@ -1,0 +1,251 @@
+package com.hanyajasa.vcall;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import java.util.List;
+
+/**
+ * HanyaJasa VCall: WebView yang membuka https://vcall.hanyajasa.my.id dan menambahkan satu hal yang tidak bisa
+ * dilakukan browser — memilih keluaran suara panggilan: speaker biasa (telinga) atau pengeras suara.
+ * Halaman web memanggil jembatan JavaScript "VCallAndroid".
+ */
+public class MainActivity extends Activity {
+
+    static final String HOST = "vcall.hanyajasa.my.id";
+    static final String AWAL = "https://" + HOST + "/";
+    static final int KODE_IZIN_MIK = 7;
+
+    private WebView web;
+    private AudioManager audio;
+    private PowerManager.WakeLock kunciJarak;
+    private final Handler utama = new Handler(Looper.getMainLooper());
+    private PermissionRequest permintaanTertunda;
+
+    private boolean dalamPanggilan = false;
+    private boolean modeTelinga = true;
+
+    @Override
+    protected void onCreate(Bundle simpanan) {
+        super.onCreate(simpanan);
+        audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm != null && pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
+            kunciJarak = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "vcall:jarak");
+        }
+        // Tombol volume mengatur volume panggilan, bukan volume media
+        setVolumeControlStream(AudioManager.STREAM_VOICE_CALL);
+
+        web = new WebView(this);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setUserAgentString(s.getUserAgentString() + " HanyaJasaVCall/" + BuildConfig.VERSION_NAME);
+        web.addJavascriptInterface(new Jembatan(), "VCallAndroid");
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                utama.post(() -> tanganiIzin(r));
+            }
+        });
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if ("https".equals(u.getScheme()) && HOST.equals(u.getHost())) return false;
+                bukaLuar(u); // WhatsApp, hanyajasa.com, dll. dibuka di aplikasi lain
+                return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame()) v.loadUrl("file:///android_asset/offline.html");
+            }
+        });
+
+        if (Build.VERSION.SDK_INT >= 31) {
+            // Chromium bisa memindah suara ke pengeras saat WebRTC mulai; kembalikan ke pilihan pengguna.
+            audio.addOnCommunicationDeviceChangedListener(getMainExecutor(), d -> {
+                if (dalamPanggilan) utama.postDelayed(this::terapkanSpeaker, 150);
+            });
+        }
+
+        web.loadUrl(alamatDari(getIntent()));
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (i != null && i.getData() != null) web.loadUrl(alamatDari(i));
+    }
+
+    private String alamatDari(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        if (u != null && "https".equals(u.getScheme()) && HOST.equals(u.getHost())) return u.toString();
+        return AWAL;
+    }
+
+    private void bukaLuar(Uri u) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, u));
+        } catch (ActivityNotFoundException ignored) {
+        }
+    }
+
+    // ---- izin mikrofon ----
+
+    private void tanganiIzin(PermissionRequest r) {
+        Uri asal = r.getOrigin();
+        boolean mintaAudio = false;
+        for (String x : r.getResources()) {
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)) mintaAudio = true;
+        }
+        if (asal == null || !HOST.equals(asal.getHost()) || !mintaAudio) {
+            r.deny();
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        } else {
+            permintaanTertunda = r;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, KODE_IZIN_MIK);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int kode, String[] izin, int[] hasil) {
+        super.onRequestPermissionsResult(kode, izin, hasil);
+        if (kode != KODE_IZIN_MIK || permintaanTertunda == null) return;
+        if (hasil.length > 0 && hasil[0] == PackageManager.PERMISSION_GRANTED) {
+            permintaanTertunda.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        } else {
+            permintaanTertunda.deny();
+        }
+        permintaanTertunda = null;
+    }
+
+    // ---- pengaturan keluaran suara ----
+
+    private static final int[] PERANGKAT_TELINGA = Build.VERSION.SDK_INT >= 31 ? new int[]{
+            AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_BLE_HEADSET,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE} : new int[0];
+
+    @SuppressWarnings("deprecation")
+    private void terapkanSpeaker() {
+        if (!dalamPanggilan) return;
+        if (audio.getMode() != AudioManager.MODE_IN_COMMUNICATION) audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
+        if (Build.VERSION.SDK_INT >= 31) {
+            AudioDeviceInfo pilih = null;
+            List<AudioDeviceInfo> ada = audio.getAvailableCommunicationDevices();
+            if (modeTelinga) {
+                // headset/earphone yang tersambung didahulukan, lalu speaker telinga
+                for (int jenis : PERANGKAT_TELINGA) {
+                    for (AudioDeviceInfo d : ada) if (pilih == null && d.getType() == jenis) pilih = d;
+                }
+            } else {
+                for (AudioDeviceInfo d : ada) if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) pilih = d;
+            }
+            AudioDeviceInfo kini = audio.getCommunicationDevice();
+            if (pilih != null && (kini == null || kini.getId() != pilih.getId())) audio.setCommunicationDevice(pilih);
+        } else {
+            if (audio.isSpeakerphoneOn() == modeTelinga) audio.setSpeakerphoneOn(!modeTelinga);
+        }
+        aturKunciJarak();
+    }
+
+    /** Layar mati saat HP di telinga (hanya mode speaker biasa), seperti telepon biasa. */
+    private void aturKunciJarak() {
+        if (kunciJarak == null) return;
+        boolean perlu = dalamPanggilan && modeTelinga;
+        if (perlu && !kunciJarak.isHeld()) kunciJarak.acquire(4 * 60 * 60 * 1000L);
+        if (!perlu && kunciJarak.isHeld()) kunciJarak.release();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void selesai() {
+        if (!dalamPanggilan) return;
+        dalamPanggilan = false;
+        if (Build.VERSION.SDK_INT >= 31) audio.clearCommunicationDevice();
+        else audio.setSpeakerphoneOn(false);
+        audio.setMode(AudioManager.MODE_NORMAL);
+        aturKunciJarak();
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    /** Diterapkan ulang beberapa kali karena WebRTC Chromium mengatur audio sendiri saat panggilan mulai. */
+    private void terapkanBertahap() {
+        terapkanSpeaker();
+        for (long jeda : new long[]{300, 1000, 2500, 5000}) utama.postDelayed(this::terapkanSpeaker, jeda);
+    }
+
+    private class Jembatan {
+        @JavascriptInterface
+        public boolean aturSpeaker(String mode) {
+            utama.post(() -> {
+                modeTelinga = !"nyaring".equals(mode);
+                terapkanBertahap();
+            });
+            return true;
+        }
+
+        @JavascriptInterface
+        public void mulaiPanggilan(String mode) {
+            utama.post(() -> {
+                dalamPanggilan = true;
+                modeTelinga = !"nyaring".equals(mode);
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                terapkanBertahap();
+            });
+        }
+
+        @JavascriptInterface
+        public void selesaiPanggilan() {
+            utama.post(MainActivity.this::selesai);
+        }
+
+        @JavascriptInterface
+        public String versi() {
+            return BuildConfig.VERSION_NAME;
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        selesai();
+        web.destroy();
+        super.onDestroy();
+    }
+}

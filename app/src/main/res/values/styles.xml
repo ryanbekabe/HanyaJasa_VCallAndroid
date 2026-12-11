@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="TemaVCall" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:statusBarColor">#1D5FD1</item>
+        <item name="android:navigationBarColor">#F4F6FA</item>
+        <item name="android:windowBackground">@drawable/latar</item>
+        <item name="android:colorAccent">#1D5FD1</item>
+    </style>
+</resources>
