@@ -32,3 +32,11 @@ Dibangun oleh **GitHub Actions** (`.github/workflows/build.yml`), tanpa Android 
 - Push ke `main` → APK debug di tab **Actions → run → Artifacts**.
 - Tag `vX.Y.Z` → APK rilis bertanda tangan dilampirkan ke **Releases** (butuh secret `VCALL_KEYSTORE_BASE64` dan
   `VCALL_KEYSTORE_SANDI`, alias `vcall`). Tag tanpa secret sengaja gagal, supaya kunci tanda tangan tidak pernah berganti.
+
+## Kunci tanda tangan
+
+- Keystore PKCS12 alias `vcall` disimpan di VPS: `/etc/hanyajasa-panggil/kunci-apk/` (root, 600) — **jangan pernah di-commit**, dan cadangkan.
+- SHA-256 sertifikat: `2202be8473d3d5e1ed28a4ba92a6d75f0237c0cde9b58ee64a8684e5969b9a9f` (diperiksa workflow & `alat/ambil_apk.sh`).
+- Secret GitHub: `VCALL_KEYSTORE_BASE64` ← isi `VCALL_KEYSTORE_BASE64.txt`, `VCALL_KEYSTORE_SANDI` ← isi `VCALL_KEYSTORE_SANDI.txt`.
+
+Setelah rilis terbit, terbitkan ke situs: `sudo bash alat/ambil_apk.sh` di repo HanyaJasa_Panggil.

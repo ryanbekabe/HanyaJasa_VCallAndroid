@@ -82,6 +82,31 @@ jobs:
           fi
           ls -la hasil
 
+      - name: Periksa tanda tangan APK rilis
+        if: env.VCALL_KEYSTORE != ''
+        env:
+          # SHA-256 sertifikat keystore HanyaJasa VCall (lihat README → Kunci tanda tangan)
+          SHA_HARAPAN: 2202be8473d3d5e1ed28a4ba92a6d75f0237c0cde9b58ee64a8684e5969b9a9f
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          # build-tools terbaru bisa butuh Java lebih baru dari 17; pakai Java 21 bawaan runner bila ada
+          if [ -n "${JAVA_HOME_21_X64:-}" ]; then export JAVA_HOME="$JAVA_HOME_21_X64"; export PATH="$JAVA_HOME/bin:$PATH"; fi
+          set +e
+          HASIL=$("$APKSIGNER" verify --print-certs hasil/HanyaJasa-VCall.apk 2>&1)
+          KODE=$?
+          set -e
+          echo "$HASIL"
+          SHA=$(printf '%s\n' "$HASIL" | sed -nE 's/.*[Ss]igner.*certificate SHA-256 digest: ([0-9a-f]{64}).*/\1/p' | head -1)
+          if [ "$KODE" -ne 0 ] || [ -z "$SHA" ]; then
+            echo "::error::apksigner gagal (kode $KODE): $(printf '%s' "$HASIL" | tr '\n' ' ' | cut -c1-400)"
+            exit 1
+          fi
+          if [ "$SHA" != "$SHA_HARAPAN" ]; then
+            echo "::error::Sertifikat APK ($SHA) BUKAN keystore HanyaJasa VCall ($SHA_HARAPAN). Periksa secret VCALL_KEYSTORE_BASE64."
+            exit 1
+          fi
+          echo "::notice::APK ditandatangani keystore HanyaJasa VCall (SHA-256 $SHA)"
+
       - uses: actions/upload-artifact@v4
         with:
           name: HanyaJasa-VCall-apk
