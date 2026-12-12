@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Layar mati saat HP didekatkan ke telinga (sensor jarak) -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Memasang pembaruan APK sendiri (PackageInstaller); pengguna tetap mengonfirmasi setiap pemasangan. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="false"
@@ -40,5 +42,10 @@
                 <data android:scheme="https" android:host="vcall.hanyajasa.my.id" android:pathPrefix="/r/" />
             </intent-filter>
         </activity>
+
+        <!-- Hasil pemasangan pembaruan dari PackageInstaller (hanya lewat PendingIntent milik aplikasi ini). -->
+        <receiver
+            android:name=".PasangHasil"
+            android:exported="false" />
     </application>
 </manifest>

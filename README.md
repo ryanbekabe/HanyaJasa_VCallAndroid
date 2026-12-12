@@ -23,6 +23,7 @@ VCallAndroid.mulaiPanggilan('telinga' | 'nyaring')
 VCallAndroid.aturSpeaker('telinga' | 'nyaring')
 VCallAndroid.selesaiPanggilan()
 VCallAndroid.versi()
+VCallAndroid.cekPembaruan()   // v1.2.0+: cek & pasang APK terbaru (diabaikan saat panggilan berjalan)
 ```
 
 ## Membangun APK
@@ -40,3 +41,11 @@ Dibangun oleh **GitHub Actions** (`.github/workflows/build.yml`), tanpa Android 
 - Secret GitHub: `VCALL_KEYSTORE_BASE64` ← isi `VCALL_KEYSTORE_BASE64.txt`, `VCALL_KEYSTORE_SANDI` ← isi `VCALL_KEYSTORE_SANDI.txt`.
 
 Setelah rilis terbit, terbitkan ke situs: `sudo bash alat/ambil_apk.sh` di repo HanyaJasa_Panggil.
+
+## Cek pembaruan (v1.2.0+)
+
+Aplikasi membaca `https://vcall.hanyajasa.my.id/unduh/versi.json` (`{"versi","berkas","ukuran","sha256"}`, dibuat
+`alat/ambil_apk.sh` di repo HanyaJasa_Panggil setelah sertifikat APK diperiksa) — otomatis paling sering sekali sehari
+saat dibuka, atau manual lewat tombol "Cek pembaruan aplikasi" di beranda. Bila ada versi baru, APK diunduh lalu
+diperiksa (SHA-256, nama paket, versi lebih baru, sertifikat sama dengan yang terpasang) sebelum diserahkan ke
+penginstal Android; pengguna tetap mengonfirmasi pemasangan.

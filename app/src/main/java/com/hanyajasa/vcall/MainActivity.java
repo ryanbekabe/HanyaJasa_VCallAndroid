@@ -97,6 +97,7 @@ public class MainActivity extends Activity {
         }
 
         web.loadUrl(alamatDari(getIntent()));
+        Pembaruan.cekOtomatis(this); // paling sering sekali sehari, diam bila sudah terbaru
     }
 
     @Override
@@ -246,6 +247,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void selesaiPanggilan() {
             utama.post(MainActivity.this::selesai);
+        }
+
+        @JavascriptInterface
+        public void cekPembaruan() {
+            utama.post(() -> {
+                // jangan ganggu panggilan yang sedang berjalan
+                if (!dalamPanggilan && !isFinishing()) Pembaruan.cek(MainActivity.this, true);
+            });
         }
 
         @JavascriptInterface
