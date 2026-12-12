@@ -17,6 +17,7 @@ import android.os.PowerManager;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -36,12 +37,15 @@ public class MainActivity extends Activity {
     static final String HOST = "vcall.hanyajasa.my.id";
     static final String AWAL = "https://" + HOST + "/";
     static final int KODE_IZIN_MIK = 7;
+    static final int KODE_PILIH_BERKAS = 8;
+    static final int KODE_IZIN_SIMPAN = 9;
 
     private WebView web;
     private AudioManager audio;
     private PowerManager.WakeLock kunciJarak;
     private final Handler utama = new Handler(Looper.getMainLooper());
     private PermissionRequest permintaanTertunda;
+    private ValueCallback<Uri[]> pilihanBerkas;
 
     private boolean dalamPanggilan = false;
     private boolean modeTelinga = true;
@@ -72,6 +76,24 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(PermissionRequest r) {
                 utama.post(() -> tanganiIzin(r));
+            }
+
+            // <input type="file"> untuk lampiran pesan
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (pilihanBerkas != null) pilihanBerkas.onReceiveValue(null);
+                pilihanBerkas = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                try {
+                    startActivityForResult(Intent.createChooser(i, "Pilih lampiran"), KODE_PILIH_BERKAS);
+                } catch (ActivityNotFoundException e) {
+                    pilihanBerkas = null;
+                    return false;
+                }
+                return true;
             }
         });
         web.setWebViewClient(new WebViewClient() {
@@ -119,6 +141,23 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override
+    protected void onActivityResult(int kode, int hasil, Intent data) {
+        super.onActivityResult(kode, hasil, data);
+        if (kode != KODE_PILIH_BERKAS || pilihanBerkas == null) return;
+        Uri[] dipilih = null;
+        if (hasil == RESULT_OK && data != null) {
+            if (data.getClipData() != null) {
+                dipilih = new Uri[data.getClipData().getItemCount()];
+                for (int i = 0; i < dipilih.length; i++) dipilih[i] = data.getClipData().getItemAt(i).getUri();
+            } else if (data.getData() != null) {
+                dipilih = new Uri[]{data.getData()};
+            }
+        }
+        pilihanBerkas.onReceiveValue(dipilih);
+        pilihanBerkas = null;
+    }
+
     // ---- izin mikrofon & kamera ----
 
     private void tanganiIzin(PermissionRequest r) {
@@ -154,6 +193,12 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int kode, String[] izin, int[] hasil) {
         super.onRequestPermissionsResult(kode, izin, hasil);
+        if (kode == KODE_IZIN_SIMPAN) {
+            boolean ok = hasil.length > 0 && hasil[0] == PackageManager.PERMISSION_GRANTED;
+            android.widget.Toast.makeText(this, ok ? "Izin diberikan. Ketuk Simpan sekali lagi." : "Izin penyimpanan ditolak.",
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
         if (kode != KODE_IZIN_MIK || permintaanTertunda == null) return;
         PermissionRequest r = permintaanTertunda;
         permintaanTertunda = null;
@@ -255,6 +300,25 @@ public class MainActivity extends Activity {
                 // jangan ganggu panggilan yang sedang berjalan
                 if (!dalamPanggilan && !isFinishing()) Pembaruan.cek(MainActivity.this, true);
             });
+        }
+
+        /** Menyimpan lampiran pesan ke folder Download. Mengembalikan pesan untuk ditampilkan, atau "" bila diam. */
+        @JavascriptInterface
+        public String simpanBerkas(String nama, String mime, String base64) {
+            try {
+                byte[] isi = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                if (isi.length > 10 * 1024 * 1024) return "Berkas terlalu besar.";
+                String aman = Lampiran.namaAman(nama);
+                Uri hasil = Lampiran.simpan(MainActivity.this, aman, mime, isi);
+                if (hasil == null) {
+                    utama.post(() -> requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, KODE_IZIN_SIMPAN));
+                    return "";
+                }
+                utama.post(() -> Lampiran.beriTahu(MainActivity.this, aman, mime, hasil));
+                return "";
+            } catch (Exception e) {
+                return "Gagal menyimpan berkas.";
+            }
         }
 
         @JavascriptInterface
