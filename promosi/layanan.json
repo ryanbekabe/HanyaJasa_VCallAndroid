@@ -1,0 +1,29 @@
+{
+  "judul": "Telepon Suara Gratis Lewat Browser (HanyaJasa VCall)",
+  "slug": "vcall-telepon-suara",
+  "ikon": "smartphone",
+  "ringkas": "Telepon suara gratis lewat browser, tanpa daftar akun. Buat ruang, bagikan kode, tautan WhatsApp, atau QR, lalu bicara. Suara terenkripsi langsung antar-perangkat. Tersedia aplikasi Android ±20 KB.",
+  "isi": [
+    "HanyaJasa VCall adalah layanan telepon suara gratis yang berjalan langsung di browser, di HP maupun komputer. Tidak perlu daftar akun dan tidak memakai pulsa, cukup koneksi internet.",
+    "",
+    "Keunggulan:",
+    "• Tanpa daftar: buat ruang dan langsung bicara",
+    "• Bagikan kode ruang 6 karakter, tautan WhatsApp, atau QR",
+    "• Suara dikirim langsung antar-perangkat dan terenkripsi",
+    "• Tombol bisukan dan pilihan keluaran: speaker biasa atau pengeras suara",
+    "• Aplikasi Android (±20 KB, Android 7.0 ke atas): suara di speaker telinga dan layar mati saat HP ditempel ke telinga",
+    "• iPhone: Bagikan → Tambahkan ke Layar Utama agar terpasang seperti aplikasi",
+    "",
+    "Cara memakai:",
+    "1. Buka vcall.hanyajasa.my.id lalu tekan Buat ruang panggilan.",
+    "2. Bagikan kode, tautan, atau QR ke lawan bicara.",
+    "3. Begitu lawan bicara masuk, panggilan tersambung.",
+    "",
+    "Halaman: https://vcall.hanyajasa.my.id/",
+    "Butuh layanan panggilan suara untuk instansi atau usaha Anda? Hubungi kami lewat tombol WhatsApp di halaman ini."
+  ],
+  "label_harga": "Gratis · tanpa daftar",
+  "url": "https://vcall.hanyajasa.my.id/",
+  "label_tombol": "Coba Gratis",
+  "gambar": "/home/ubuntu/git/HanyaJasa_VCallAndroid/promosi/hasil/og-1200x630.jpg"
+}

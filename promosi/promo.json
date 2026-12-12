@@ -1,0 +1,37 @@
+{
+  "nama": "HanyaJasa VCall",
+  "url": "vcall.hanyajasa.my.id",
+  "lencana": "Gratis · tanpa daftar",
+  "judul": ["Telepon suara", "lewat browser,", "gratis"],
+  "sub": "Buat ruang, bagikan kode, tautan, atau QR, lalu bicara. Suara langsung antar-perangkat dan terenkripsi.",
+  "poin": [
+    "Tanpa daftar akun, tanpa pulsa",
+    "Kode 6 karakter, tautan, atau QR",
+    "Terenkripsi langsung antar-perangkat"
+  ],
+  "cta": "Buat Ruang Gratis",
+  "kontak": "WA 0822-5420-5110 / 0821-8398-1313",
+  "warna": {
+    "gradasi": ["#8b5cf6", "#7c3aed", "#5b21b6", "#3b0f7a"],
+    "aksen": "#7c3aed", "aksen_tua": "#5b21b6", "sorot": "#ffd23f", "muda": "#ede4ff"
+  },
+  "hp": {
+    "merek": ["HanyaJasa", "VCall"],
+    "judul": "Ruang panggilan",
+    "info": "Kode ruang: K7P2QX",
+    "unggah": ["Bagikan kode ke lawan bicara", "lewat WhatsApp atau QR"],
+    "baris": [["Mikrofon", "Aktif"], ["Keluaran", "Speaker biasa"], ["Durasi", "03:42"]],
+    "tombol": "Akhiri",
+    "hasil": "Tersambung dengan lawan bicara",
+    "hasil_tombol": "Bisukan"
+  },
+  "label": [
+    ["Aplikasi Android", "±20 KB, Android 7+", "☎", "#7c3aed"],
+    ["Terenkripsi", "suara tidak lewat server", "✓", "#16a34a"]
+  ],
+  "qr_teks": ["Pindai untuk", "coba gratis"],
+  "og_baris": "Kode ruang · tautan WhatsApp · QR",
+  "qr": "qr.png",
+  "keluaran": "hasil",
+  "awalan": "promo-vcall"
+}
