@@ -118,23 +118,35 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---- izin mikrofon ----
+    // ---- izin mikrofon & kamera ----
 
     private void tanganiIzin(PermissionRequest r) {
         Uri asal = r.getOrigin();
-        boolean mintaAudio = false;
+        java.util.ArrayList<String> sumber = new java.util.ArrayList<>();
+        java.util.ArrayList<String> izinAndroid = new java.util.ArrayList<>();
         for (String x : r.getResources()) {
-            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)) mintaAudio = true;
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)) {
+                sumber.add(x);
+                izinAndroid.add(Manifest.permission.RECORD_AUDIO);
+            } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x)) {
+                sumber.add(x);
+                izinAndroid.add(Manifest.permission.CAMERA);
+            }
         }
-        if (asal == null || !HOST.equals(asal.getHost()) || !mintaAudio) {
+        if (asal == null || !HOST.equals(asal.getHost()) || sumber.isEmpty()) {
             r.deny();
             return;
         }
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        java.util.ArrayList<String> kurang = new java.util.ArrayList<>();
+        for (String i : izinAndroid) {
+            if (checkSelfPermission(i) != PackageManager.PERMISSION_GRANTED) kurang.add(i);
+        }
+        if (kurang.isEmpty()) {
+            r.grant(sumber.toArray(new String[0]));
         } else {
+            if (permintaanTertunda != null) permintaanTertunda.deny();
             permintaanTertunda = r;
-            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, KODE_IZIN_MIK);
+            requestPermissions(kurang.toArray(new String[0]), KODE_IZIN_MIK);
         }
     }
 
@@ -142,12 +154,18 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int kode, String[] izin, int[] hasil) {
         super.onRequestPermissionsResult(kode, izin, hasil);
         if (kode != KODE_IZIN_MIK || permintaanTertunda == null) return;
-        if (hasil.length > 0 && hasil[0] == PackageManager.PERMISSION_GRANTED) {
-            permintaanTertunda.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-        } else {
-            permintaanTertunda.deny();
-        }
+        PermissionRequest r = permintaanTertunda;
         permintaanTertunda = null;
+        // berikan hanya sumber yang izinnya kini dimiliki (mis. kamera ditolak → tetap bisa suara)
+        java.util.ArrayList<String> boleh = new java.util.ArrayList<>();
+        for (String x : r.getResources()) {
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)
+                    && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) boleh.add(x);
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x)
+                    && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) boleh.add(x);
+        }
+        if (boleh.size() == r.getResources().length) r.grant(boleh.toArray(new String[0]));
+        else r.deny();
     }
 
     // ---- pengaturan keluaran suara ----
