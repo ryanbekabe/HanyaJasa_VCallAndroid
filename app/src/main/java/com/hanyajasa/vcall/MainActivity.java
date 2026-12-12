@@ -40,6 +40,9 @@ public class MainActivity extends Activity {
     static final int KODE_IZIN_MIK = 7;
     static final int KODE_PILIH_BERKAS = 8;
     static final int KODE_IZIN_SIMPAN = 9;
+    static final int KODE_IZIN_NOTIF = 10;
+    /** true selama aplikasi terlihat: panggilan masuk ditangani halaman, bukan notifikasi. */
+    static volatile boolean didepan = false;
 
     private WebView web;
     private AudioManager audio;
@@ -121,6 +124,42 @@ public class MainActivity extends Activity {
 
         web.loadUrl(alamatDari(getIntent()));
         Pembaruan.cekOtomatis(this); // paling sering sekali sehari, diam bila sudah terbaru
+        Dering.siapkanKanal(this);
+        Fcm.mulai(this);
+        mintaIzinNotifikasi();
+    }
+
+    /** Android 13+: izin notifikasi; Android 14+: izin layar penuh agar panggilan tampil di atas layar kunci. */
+    private void mintaIzinNotifikasi() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, KODE_IZIN_NOTIF);
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 34) {
+            android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+            android.content.SharedPreferences p = getSharedPreferences("fcm", MODE_PRIVATE);
+            if (nm != null && !nm.canUseFullScreenIntent() && !p.getBoolean("sudah_tanya_layar_penuh", false)) {
+                p.edit().putBoolean("sudah_tanya_layar_penuh", true).apply();
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("Tampilkan panggilan di layar penuh")
+                        .setMessage("Agar panggilan masuk tampil di layar penuh walau HP terkunci (seperti telepon biasa), izinkan VCall menampilkan notifikasi layar penuh.")
+                        .setPositiveButton("Buka pengaturan", (d, w) -> {
+                            try {
+                                startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                        Uri.parse("package:" + getPackageName())));
+                            } catch (ActivityNotFoundException ignored) {
+                            }
+                        })
+                        .setNegativeButton("Nanti", null)
+                        .show();
+            }
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        didepan = true;
     }
 
     @Override
@@ -194,6 +233,10 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int kode, String[] izin, int[] hasil) {
         super.onRequestPermissionsResult(kode, izin, hasil);
+        if (kode == KODE_IZIN_NOTIF) {
+            mintaIzinNotifikasi(); // lanjut ke izin layar penuh (Android 14+)
+            return;
+        }
         if (kode == KODE_IZIN_SIMPAN) {
             boolean ok = hasil.length > 0 && hasil[0] == PackageManager.PERMISSION_GRANTED;
             android.widget.Toast.makeText(this, ok ? "Izin diberikan. Ketuk Simpan sekali lagi." : "Izin penyimpanan ditolak.",
@@ -322,6 +365,12 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Token FCM HP ini ("" bila belum siap); halaman mengirimnya ke server setelah masuk ID. */
+        @JavascriptInterface
+        public String tokenFcm() {
+            return Fcm.token(MainActivity.this);
+        }
+
         @JavascriptInterface
         public String versi() {
             return BuildConfig.VERSION_NAME;
@@ -338,6 +387,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        didepan = false;
         CookieManager.getInstance().flush();
     }
 

@@ -16,8 +16,13 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- menyimpan lampiran pesan ke folder Download (hanya Android 9 ke bawah; Android 10+ lewat MediaStore) -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- Panggilan masuk saat aplikasi ditutup (Firebase Cloud Messaging): notifikasi, getar, layar penuh -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application
+        android:name=".Aplikasi"
         android:allowBackup="false"
         android:icon="@drawable/ikon"
         android:roundIcon="@drawable/ikon"
@@ -45,6 +50,30 @@
                 <data android:scheme="https" android:host="vcall.hanyajasa.my.id" android:pathPrefix="/@" />
             </intent-filter>
         </activity>
+
+        <!-- Layar panggilan masuk (juga di atas layar kunci) -->
+        <activity
+            android:name=".PanggilanMasuk"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <service
+            android:name=".LayananPesan"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Tombol "Tolak" pada notifikasi panggilan -->
+        <receiver
+            android:name=".AksiPanggilan"
+            android:exported="false" />
 
         <!-- Hasil pemasangan pembaruan dari PackageInstaller (hanya lewat PendingIntent milik aplikasi ini). -->
         <receiver

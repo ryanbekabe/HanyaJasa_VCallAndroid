@@ -1,6 +1,6 @@
 # HanyaJasa VCall untuk Android
 
-Aplikasi Android ringan (Java murni, tanpa pustaka) untuk **https://vcall.hanyajasa.my.id** — telepon suara gratis lewat internet.
+Aplikasi Android ringan (Java murni; satu pustaka: Firebase Messaging untuk dering saat aplikasi ditutup) untuk **https://vcall.hanyajasa.my.id** — telepon suara gratis lewat internet.
 
 Kenapa perlu aplikasi? Browser (Chrome Android) tidak mengizinkan situs memindah suara panggilan ke **speaker biasa (telinga)**,
 sehingga suara selalu keluar dari pengeras. Aplikasi ini membuka situs VCall di WebView dan menambahkan jembatan
@@ -25,6 +25,24 @@ VCallAndroid.selesaiPanggilan()
 VCallAndroid.versi()
 VCallAndroid.cekPembaruan()   // v1.2.0+: cek & pasang APK terbaru (diabaikan saat panggilan berjalan)
 ```
+
+## Panggilan masuk saat aplikasi ditutup (v1.5.0+)
+
+Server VCall mengirim pesan **Firebase Cloud Messaging** (data, prioritas tinggi) ke HP. `LayananPesan` menampilkannya:
+
+| Pesan | Tampilan |
+|---|---|
+| `panggilan` | notifikasi kategori panggilan yang **berdering terus** (`FLAG_INSISTENT`, nada dering HP) maks. 45 detik, layar penuh `PanggilanMasuk` (juga di atas layar kunci), tombol Angkat/Tolak |
+| `panggilan-batal` | dering berhenti; "Panggilan tak terjawab" kecuali `diangkat` |
+| `pemberitahuan` | notifikasi pesan baru |
+
+Saat aplikasi terlihat (`MainActivity.didepan`), panggilan dibiarkan ditangani halaman web.
+
+- **Tanpa `google-services.json` di repo** (repo publik): konfigurasi publik proyek diambil dari
+  `https://vcall.hanyajasa.my.id/konfig/fcm`, disimpan, lalu `FirebaseApp` disiapkan di `Aplikasi.onCreate`.
+- Token HP dikirim halaman ke server lewat `VCallAndroid.tokenFcm()` → `POST /push/fcm` setelah masuk ID.
+- Kunci akun layanan Firebase hanya ada di VPS (`/etc/hanyajasa-panggil/fcm-akun-layanan.json`, kredensial systemd).
+- Izin: notifikasi (Android 13+, diminta saat dibuka) dan layar penuh (Android 14+, sekali ditawarkan lewat pengaturan).
 
 ## Membangun APK
 

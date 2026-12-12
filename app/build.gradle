@@ -55,3 +55,9 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // Panggilan masuk saat aplikasi ditutup. Konfigurasi proyek diambil dari server (/konfig/fcm),
+    // jadi tidak ada google-services.json di repo publik ini.
+    implementation 'com.google.firebase:firebase-messaging:24.0.0'
+}
