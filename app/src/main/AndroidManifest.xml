@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Panggilan video (opsional, dipilih pengguna) -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Kirim lokasi di pesan (hanya saat pengguna menekan "Lokasi") -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
     <!-- Memilih speaker telinga / pengeras suara (AudioManager) -->

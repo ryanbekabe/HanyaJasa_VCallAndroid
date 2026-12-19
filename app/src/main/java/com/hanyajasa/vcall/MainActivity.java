@@ -16,6 +16,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -41,6 +42,10 @@ public class MainActivity extends Activity {
     static final int KODE_PILIH_BERKAS = 8;
     static final int KODE_IZIN_SIMPAN = 9;
     static final int KODE_IZIN_NOTIF = 10;
+    static final int KODE_IZIN_LOKASI = 11;
+    // permintaan lokasi dari halaman yang menunggu izin Android
+    private String asalLokasi;
+    private GeolocationPermissions.Callback cbLokasi;
     /** true selama aplikasi terlihat: panggilan masuk ditangani halaman, bukan notifikasi. */
     static volatile boolean didepan = false;
 
@@ -73,6 +78,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setGeolocationEnabled(true);
         s.setUserAgentString(s.getUserAgentString() + " HanyaJasaVCall/" + BuildConfig.VERSION_NAME);
         web.addJavascriptInterface(new Jembatan(), "VCallAndroid");
 
@@ -80,6 +86,20 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(PermissionRequest r) {
                 utama.post(() -> tanganiIzin(r));
+            }
+
+            // navigator.geolocation (tombol "Lokasi" di pesan): hanya untuk situs VCall sendiri
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String asal, GeolocationPermissions.Callback cb) {
+                Uri u = Uri.parse(asal);
+                if (!"https".equals(u.getScheme()) || !HOST.equals(u.getHost())) { cb.invoke(asal, false, false); return; }
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    cb.invoke(asal, true, false);
+                    return;
+                }
+                asalLokasi = asal; cbLokasi = cb;
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, KODE_IZIN_LOKASI);
             }
 
             // <input type="file"> untuk lampiran pesan
@@ -233,6 +253,13 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int kode, String[] izin, int[] hasil) {
         super.onRequestPermissionsResult(kode, izin, hasil);
+        if (kode == KODE_IZIN_LOKASI) {
+            boolean boleh = false;
+            for (int h : hasil) if (h == PackageManager.PERMISSION_GRANTED) boleh = true;
+            if (cbLokasi != null) cbLokasi.invoke(asalLokasi, boleh, false);
+            cbLokasi = null; asalLokasi = null;
+            return;
+        }
         if (kode == KODE_IZIN_NOTIF) {
             mintaIzinNotifikasi(); // lanjut ke izin layar penuh (Android 14+)
             return;
