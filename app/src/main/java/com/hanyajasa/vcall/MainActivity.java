@@ -142,6 +142,7 @@ public class MainActivity extends Activity {
             });
         }
 
+        tampilDiAtasKunci(getIntent());
         web.loadUrl(alamatDari(getIntent()));
         Pembaruan.cekOtomatis(this); // paling sering sekali sehari, diam bila sudah terbaru
         Dering.siapkanKanal(this);
@@ -185,7 +186,39 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        tampilDiAtasKunci(i);
         if (i != null && i.getData() != null) web.loadUrl(alamatDari(i));
+    }
+
+    /** Angkat-otomatis: tampil di atas layar kunci & nyalakan layar hanya selama panggilan itu. */
+    private boolean diAtasKunci = false;
+
+    @SuppressWarnings("deprecation")
+    private void tampilDiAtasKunci(Intent i) {
+        if (i == null || !i.getBooleanExtra(AngkatOtomatis.EKSTRA_OTO, false)) return;
+        i.removeExtra(AngkatOtomatis.EKSTRA_OTO);
+        AngkatOtomatis.tutupNotif(this);
+        diAtasKunci = true;
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        } else {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
+        // panggilan tidak jadi tersambung: jangan biarkan aplikasi tetap terbuka di atas layar kunci
+        utama.postDelayed(() -> { if (!dalamPanggilan) lepasDariAtasKunci(); }, 60000);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void lepasDariAtasKunci() {
+        if (!diAtasKunci) return;
+        diAtasKunci = false;
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(false);
+            setTurnScreenOn(false);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
     }
 
     private String alamatDari(Intent i) {
@@ -325,6 +358,7 @@ public class MainActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void selesai() {
+        lepasDariAtasKunci();
         if (!dalamPanggilan) return;
         dalamPanggilan = false;
         if (Build.VERSION.SDK_INT >= 31) audio.clearCommunicationDevice();
@@ -396,6 +430,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String tokenFcm() {
             return Fcm.token(MainActivity.this);
+        }
+
+        /** Setelan angkat-otomatis dari halaman (Pengaturan ID), dipakai saat aplikasi ditutup. */
+        @JavascriptInterface
+        public void aturAngkatOtomatis(boolean aktif, String token) {
+            AngkatOtomatis.atur(MainActivity.this, aktif, token);
         }
 
         @JavascriptInterface

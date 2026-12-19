@@ -18,11 +18,23 @@ public class LayananPesan extends FirebaseMessagingService {
         String tipe = d.get("tipe"), dari = d.get("dari");
         if (tipe == null || dari == null || !dari.matches("[a-z][a-z0-9_]{2,19}")) return;
         switch (tipe) {
-            case "panggilan":
+            case "panggilan": {
                 // aplikasi sedang di depan: halaman VCall sudah berdering sendiri
-                if (!MainActivity.didepan) Dering.panggilanMasuk(this, dari, "true".equals(d.get("video")));
+                if (MainActivity.didepan) break;
+                // push batal sudah lebih dulu tiba (urutan push tidak dijamin): jangan berdering
+                if (AngkatOtomatis.sudahDibatalkan(this, dari, d.get("waktu"))) break;
+                boolean video = "true".equals(d.get("video"));
+                if (AngkatOtomatis.berlaku(this, d)) {
+                    AngkatOtomatis.angkat(this, dari, video);
+                    break;
+                }
+                Dering.panggilanMasuk(this, dari, video);
+                AngkatOtomatis.pantauBatal(this, dari);
                 break;
+            }
             case "panggilan-batal":
+                AngkatOtomatis.catatBatal(this, dari, d.get("waktu"));
+                AngkatOtomatis.tutupNotif(this);
                 Dering.batal(this, dari, "true".equals(d.get("diangkat")));
                 break;
             case "pemberitahuan":

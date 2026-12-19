@@ -24,7 +24,17 @@ VCallAndroid.aturSpeaker('telinga' | 'nyaring')
 VCallAndroid.selesaiPanggilan()
 VCallAndroid.versi()
 VCallAndroid.cekPembaruan()   // v1.2.0+: cek & pasang APK terbaru (diabaikan saat panggilan berjalan)
+VCallAndroid.aturAngkatOtomatis(aktif, token)  // v1.7.0+: salin setelan angkat-otomatis untuk saat aplikasi ditutup
 ```
+
+## Angkat-otomatis & dering berhenti saat aplikasi ditutup (v1.7.0+)
+- Push `panggilan` dari server membawa jadwal angkat-otomatis (`angkat_mulai`, `angkat_sampai`, `angkat_token`) bila
+  pemanggil sudah mengirim perintah `angkat_…`. Token dicocokkan di HP dengan setelan yang disalin halaman; bila cocok
+  dan waktunya berlaku, aplikasi membuka `/@pemanggil?angkat=1` (di atas layar kunci, hanya selama panggilan itu).
+  Android 10+ hanya mengizinkan pembukaan otomatis dari notifikasi layar penuh, yaitu saat layar mati/terkunci;
+  bila layar sedang menyala di aplikasi lain, notifikasinya cukup diketuk sekali.
+- Selama berdering, aplikasi menanyakan `GET /panggilan/status?dari=X` tiap 3 detik; bila pemanggil sudah menutup,
+  dering berhenti walau push `panggilan-batal` terlambat. Push yang tiba tidak berurutan diabaikan lewat `waktu`.
 
 ## Panggilan masuk saat aplikasi ditutup (v1.5.0+)
 
