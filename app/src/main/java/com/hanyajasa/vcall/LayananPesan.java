@@ -37,6 +37,9 @@ public class LayananPesan extends FirebaseMessagingService {
                 AngkatOtomatis.tutupNotif(this);
                 Dering.batal(this, dari, "true".equals(d.get("diangkat")));
                 break;
+            case "gps-minta":
+                GpsOtomatis.terima(this, dari, d);
+                break;
             case "pemberitahuan":
                 if (!MainActivity.didepan) Dering.pesan(this, dari, d.get("cuplik"));
                 break;

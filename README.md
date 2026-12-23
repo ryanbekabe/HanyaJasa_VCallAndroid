@@ -27,6 +27,7 @@ VCallAndroid.selesaiPanggilan()
 VCallAndroid.versi()
 VCallAndroid.cekPembaruan()   // v1.2.0+: cek & pasang APK terbaru (diabaikan saat panggilan berjalan)
 VCallAndroid.aturAngkatOtomatis(aktif, token)  // v1.7.0+: salin setelan angkat-otomatis untuk saat aplikasi ditutup
+VCallAndroid.aturGpsOtomatis(aktif, token)  // v1.10.0+: salin setelan kirim titik GPS untuk saat aplikasi ditutup
 VCallAndroid.mulaiLayar() / hentikanLayar() / ambilBingkai()  // v1.8.0+: berbagi layar, lihat di bawah
 VCallAndroid.izinTanda() / mintaIzinTanda() / tampilTanda(json)  // v1.9.0+: tanda penonton di atas aplikasi lain
 ```
@@ -53,6 +54,11 @@ aplikasi itu tidak memenuhi layar, posisi tanda bisa bergeser.
   bila layar sedang menyala di aplikasi lain, notifikasinya cukup diketuk sekali.
 - Selama berdering, aplikasi menanyakan `GET /panggilan/status?dari=X` tiap 3 detik; bila pemanggil sudah menutup,
   dering berhenti walau push `panggilan-batal` terlambat. Push yang tiba tidak berurutan diabaikan lewat `waktu`.
+
+## Titik GPS lewat perintah (v1.10.0+)
+Push `gps-minta` (`gps_sampai`, `gps_token`) dicocokkan di HP seperti angkat-otomatis, dengan izin terpisah yang mati
+secara bawaan. Bila cocok, aplikasi membuka `/@peminta` dan halamanlah yang membaca GPS lalu mengirim satu titik.
+Aplikasi selalu tampil saat itu dan tidak memakai izin lokasi latar belakang. Batas pembukaan otomatis sama dengan di atas.
 
 ## Panggilan masuk saat aplikasi ditutup (v1.5.0+)
 

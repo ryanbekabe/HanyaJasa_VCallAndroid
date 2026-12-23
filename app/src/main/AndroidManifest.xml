@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Panggilan video (opsional, dipilih pengguna) -->
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Kirim lokasi di pesan (hanya saat pengguna menekan "Lokasi") -->
+    <!-- Kirim lokasi di pesan (tombol "Lokasi", atau perintah GPS bertoken bila diizinkan di Pengaturan ID) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location" android:required="false" />

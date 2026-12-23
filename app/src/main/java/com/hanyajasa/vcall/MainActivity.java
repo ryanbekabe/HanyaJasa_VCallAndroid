@@ -50,6 +50,8 @@ public class MainActivity extends Activity {
     private GeolocationPermissions.Callback cbLokasi;
     /** true selama aplikasi terlihat: panggilan masuk ditangani halaman, bukan notifikasi. */
     static volatile boolean didepan = false;
+    /** true selama panggilan berjalan, juga saat aplikasi di latar: halaman tidak boleh diganti. */
+    static volatile boolean sedangPanggilan = false;
 
     private WebView web;
     private AudioManager audio;
@@ -215,6 +217,7 @@ public class MainActivity extends Activity {
         if (i == null || !i.getBooleanExtra(AngkatOtomatis.EKSTRA_OTO, false)) return;
         i.removeExtra(AngkatOtomatis.EKSTRA_OTO);
         AngkatOtomatis.tutupNotif(this);
+        GpsOtomatis.tutupNotif(this);
         diAtasKunci = true;
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
@@ -429,7 +432,7 @@ public class MainActivity extends Activity {
         lepasDariAtasKunci();
         hentikanLayar();
         if (!dalamPanggilan) return;
-        dalamPanggilan = false;
+        dalamPanggilan = sedangPanggilan = false;
         if (Build.VERSION.SDK_INT >= 31) audio.clearCommunicationDevice();
         else audio.setSpeakerphoneOn(false);
         audio.setMode(AudioManager.MODE_NORMAL);
@@ -456,7 +459,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void mulaiPanggilan(String mode) {
             utama.post(() -> {
-                dalamPanggilan = true;
+                dalamPanggilan = sedangPanggilan = true;
                 modeTelinga = !"nyaring".equals(mode);
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 terapkanBertahap();
@@ -539,6 +542,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void aturAngkatOtomatis(boolean aktif, String token) {
             AngkatOtomatis.atur(MainActivity.this, aktif, token);
+        }
+
+        /** Setelan kirim titik GPS lewat perintah (Pengaturan ID), dipakai saat aplikasi ditutup. */
+        @JavascriptInterface
+        public void aturGpsOtomatis(boolean aktif, String token) {
+            GpsOtomatis.atur(MainActivity.this, aktif, token);
         }
 
         @JavascriptInterface
