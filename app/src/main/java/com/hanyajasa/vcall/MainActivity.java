@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -42,6 +43,7 @@ public class MainActivity extends Activity {
     static final int KODE_PILIH_BERKAS = 8;
     static final int KODE_IZIN_SIMPAN = 9;
     static final int KODE_IZIN_NOTIF = 10;
+    static final int KODE_LAYAR = 12;
     static final int KODE_IZIN_LOKASI = 11;
     // permintaan lokasi dari halaman yang menunggu izin Android
     private String asalLokasi;
@@ -58,6 +60,7 @@ public class MainActivity extends Activity {
 
     private boolean dalamPanggilan = false;
     private boolean modeTelinga = true;
+    private boolean berbagiLayar = false;
 
     @Override
     protected void onCreate(Bundle simpanan) {
@@ -129,6 +132,12 @@ public class MainActivity extends Activity {
                 return true;
             }
 
+            // halaman panggilan ditinggalkan/dimuat ulang: rekaman layar tidak boleh tertinggal
+            @Override
+            public void onPageStarted(WebView v, String alamat, android.graphics.Bitmap ikon) {
+                hentikanLayar();
+            }
+
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) v.loadUrl("file:///android_asset/offline.html");
@@ -142,6 +151,7 @@ public class MainActivity extends Activity {
             });
         }
 
+        LayarBersama.pendengar = pendengarLayar;
         tampilDiAtasKunci(getIntent());
         web.loadUrl(alamatDari(getIntent()));
         Pembaruan.cekOtomatis(this); // paling sering sekali sehari, diam bila sudah terbaru
@@ -237,6 +247,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int kode, int hasil, Intent data) {
         super.onActivityResult(kode, hasil, data);
+        if (kode == KODE_LAYAR) {
+            if (hasil == RESULT_OK && data != null && dalamPanggilan) {
+                berbagiLayar = true;
+                aturKunciJarak();
+                LayarBersama.mulai(this, hasil, data);
+            } else {
+                pendengarLayar.kejadian("batal");
+            }
+            return;
+        }
         if (kode != KODE_PILIH_BERKAS || pilihanBerkas == null) return;
         Uri[] dipilih = null;
         if (hasil == RESULT_OK && data != null) {
@@ -318,6 +338,37 @@ public class MainActivity extends Activity {
         else r.deny();
     }
 
+    // ---- berbagi layar ----
+
+    private final LayarBersama.Pendengar pendengarLayar = nama -> utama.post(() -> kabarkanLayar(nama));
+
+    /** Meneruskan kejadian ("bingkai", "batal", "selesai") ke layar.js. */
+    private void kabarkanLayar(String nama) {
+        if (isDestroyed()) return;
+        if (!"bingkai".equals(nama)) {
+            berbagiLayar = false;
+            aturKunciJarak();
+        }
+        web.evaluateJavascript("window.vcallLayar&&window.vcallLayar('" + nama + "')", null);
+    }
+
+    private void mintaLayar() {
+        MediaProjectionManager m = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        if (!dalamPanggilan || berbagiLayar || m == null) {
+            kabarkanLayar("batal");
+            return;
+        }
+        try {
+            startActivityForResult(m.createScreenCaptureIntent(), KODE_LAYAR);
+        } catch (ActivityNotFoundException e) {
+            kabarkanLayar("batal");
+        }
+    }
+
+    private void hentikanLayar() {
+        if (berbagiLayar) LayarBersama.hentikan(this);
+    }
+
     // ---- pengaturan keluaran suara ----
 
     private static final int[] PERANGKAT_TELINGA = Build.VERSION.SDK_INT >= 31 ? new int[]{
@@ -351,7 +402,7 @@ public class MainActivity extends Activity {
     /** Layar mati saat HP di telinga (hanya mode speaker biasa), seperti telepon biasa. */
     private void aturKunciJarak() {
         if (kunciJarak == null) return;
-        boolean perlu = dalamPanggilan && modeTelinga;
+        boolean perlu = dalamPanggilan && modeTelinga && !berbagiLayar; // berbagi layar: layar harus tetap menyala
         if (perlu && !kunciJarak.isHeld()) kunciJarak.acquire(4 * 60 * 60 * 1000L);
         if (!perlu && kunciJarak.isHeld()) kunciJarak.release();
     }
@@ -359,6 +410,7 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     private void selesai() {
         lepasDariAtasKunci();
+        hentikanLayar();
         if (!dalamPanggilan) return;
         dalamPanggilan = false;
         if (Build.VERSION.SDK_INT >= 31) audio.clearCommunicationDevice();
@@ -397,6 +449,24 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void selesaiPanggilan() {
             utama.post(MainActivity.this::selesai);
+        }
+
+        /** Meminta izin merekam layar; hasilnya dikabarkan lewat window.vcallLayar(). */
+        @JavascriptInterface
+        public void mulaiLayar() {
+            utama.post(MainActivity.this::mintaLayar);
+        }
+
+        @JavascriptInterface
+        public void hentikanLayar() {
+            utama.post(MainActivity.this::hentikanLayar);
+        }
+
+        /** Gambar layar terbaru (JPEG base64), atau "" bila tidak sedang berbagi. */
+        @JavascriptInterface
+        public String ambilBingkai() {
+            byte[] b = LayarBersama.ambil();
+            return b == null ? "" : android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP);
         }
 
         @JavascriptInterface
@@ -461,6 +531,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         selesai();
+        if (LayarBersama.pendengar == pendengarLayar) LayarBersama.pendengar = null;
         web.destroy();
         super.onDestroy();
     }

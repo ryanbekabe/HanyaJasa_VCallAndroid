@@ -12,9 +12,10 @@ sehingga suara selalu keluar dari pengeras. Aplikasi ini membuka situs VCall di 
 | Layar mati saat HP di telinga | sensor jarak, hanya pada mode speaker biasa |
 | Tombol volume | mengatur volume panggilan |
 | Tautan ruang | `https://vcall.hanyajasa.my.id/r/KODE` dari WhatsApp/QR dibuka langsung di aplikasi |
+| Berbagi layar (v1.8.0+) | rekam layar dengan izin sistem setiap kali, tetap berjalan saat membuka aplikasi lain; berhenti lewat notifikasi atau halaman |
 | Pembaruan situs | fitur web baru langsung sampai tanpa memperbarui APK |
 
-Paket `com.hanyajasa.vcall`, Android 7.0+ (minSdk 24), targetSdk 34. Izin: internet, mikrofon, atur audio, wake lock.
+Paket `com.hanyajasa.vcall`, Android 7.0+ (minSdk 24), targetSdk 34. Izin: internet, mikrofon, atur audio, wake lock, layanan latar depan (berbagi layar).
 
 ## Jembatan JavaScript (dipakai `app.js` situs)
 
@@ -25,7 +26,16 @@ VCallAndroid.selesaiPanggilan()
 VCallAndroid.versi()
 VCallAndroid.cekPembaruan()   // v1.2.0+: cek & pasang APK terbaru (diabaikan saat panggilan berjalan)
 VCallAndroid.aturAngkatOtomatis(aktif, token)  // v1.7.0+: salin setelan angkat-otomatis untuk saat aplikasi ditutup
+VCallAndroid.mulaiLayar() / hentikanLayar() / ambilBingkai()  // v1.8.0+: berbagi layar, lihat di bawah
 ```
+
+## Berbagi layar (v1.8.0+)
+WebView tidak punya `getDisplayMedia`, jadi `LayarBersama` (layanan latar depan) merekam layar dengan `MediaProjection`:
+- Gambar diperkecil (sisi terpanjang 1280 px), dijadikan JPEG di memori, maks. 10 per detik; layar diam dikirim ulang tiap 1 detik.
+- Aplikasi memanggil `window.vcallLayar('bingkai')`, halaman mengambilnya lewat `ambilBingkai()` lalu menggambarnya ke kanvas
+  (`captureStream`) → trek WebRTC. Gambar berikutnya baru dibuat setelah yang sebelumnya diambil.
+- `'batal'` = izin ditolak; `'selesai'` = dihentikan dari notifikasi, bilah status, atau layar dikunci (Android 15+).
+- Rekaman berhenti saat panggilan berakhir, halaman berpindah, atau aplikasi ditutup dari daftar aplikasi terakhir.
 
 ## Angkat-otomatis & dering berhenti saat aplikasi ditutup (v1.7.0+)
 - Push `panggilan` dari server membawa jadwal angkat-otomatis (`angkat_mulai`, `angkat_sampai`, `angkat_token`) bila
