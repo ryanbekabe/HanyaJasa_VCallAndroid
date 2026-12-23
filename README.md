@@ -13,6 +13,7 @@ sehingga suara selalu keluar dari pengeras. Aplikasi ini membuka situs VCall di 
 | Tombol volume | mengatur volume panggilan |
 | Tautan ruang | `https://vcall.hanyajasa.my.id/r/KODE` dari WhatsApp/QR dibuka langsung di aplikasi |
 | Berbagi layar (v1.8.0+) | rekam layar dengan izin sistem setiap kali, tetap berjalan saat membuka aplikasi lain; berhenti lewat notifikasi atau halaman |
+| Tombol Kembali saat panggilan (v1.8.0+) | menutup tampilan layar yang diperbesar, lalu bertanya sebelum mengakhiri panggilan |
 | Pembaruan situs | fitur web baru langsung sampai tanpa memperbarui APK |
 
 Paket `com.hanyajasa.vcall`, Android 7.0+ (minSdk 24), targetSdk 34. Izin: internet, mikrofon, atur audio, wake lock, layanan latar depan (berbagi layar).

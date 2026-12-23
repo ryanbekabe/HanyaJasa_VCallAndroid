@@ -91,6 +91,13 @@ public class MainActivity extends Activity {
                 utama.post(() -> tanganiIzin(r));
             }
 
+            // halaman hendak ditinggalkan saat panggilan berjalan (tautan, notifikasi, muat ulang)
+            @Override
+            public boolean onJsBeforeUnload(WebView v, String alamat, String pesan, android.webkit.JsResult r) {
+                tanyaAkhiri(r::confirm, r::cancel);
+                return true;
+            }
+
             // navigator.geolocation (tombol "Lokasi" di pesan): hanya untuk situs VCall sendiri
             @Override
             public void onGeolocationPermissionsShowPrompt(String asal, GeolocationPermissions.Callback cb) {
@@ -514,8 +521,31 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void tanyaAkhiri(Runnable akhiri, Runnable tetap) {
+        if (isFinishing() || isDestroyed()) {
+            akhiri.run();
+            return;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Akhiri panggilan?")
+                .setMessage("Panggilan masih berjalan. Untuk membuka aplikasi lain tanpa memutusnya, tekan tombol Home.")
+                .setPositiveButton("Akhiri", (d, w) -> akhiri.run())
+                .setNegativeButton("Tetap di panggilan", (d, w) -> tetap.run())
+                .setOnCancelListener(d -> tetap.run())
+                .show();
+    }
+
     @Override
     public void onBackPressed() {
+        if (dalamPanggilan) {
+            // tampilan layar yang diperbesar ditutup dulu; selebihnya tanya sebelum memutus
+            web.evaluateJavascript("!!(window.vcallKembali&&window.vcallKembali())", h -> {
+                if (!"true".equals(h) && dalamPanggilan) {
+                    tanyaAkhiri(() -> web.evaluateJavascript("window.vcallAkhiri&&window.vcallAkhiri()", null), () -> { });
+                }
+            });
+            return;
+        }
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
