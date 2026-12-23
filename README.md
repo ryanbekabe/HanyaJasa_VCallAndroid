@@ -28,6 +28,7 @@ VCallAndroid.versi()
 VCallAndroid.cekPembaruan()   // v1.2.0+: cek & pasang APK terbaru (diabaikan saat panggilan berjalan)
 VCallAndroid.aturAngkatOtomatis(aktif, token)  // v1.7.0+: salin setelan angkat-otomatis untuk saat aplikasi ditutup
 VCallAndroid.mulaiLayar() / hentikanLayar() / ambilBingkai()  // v1.8.0+: berbagi layar, lihat di bawah
+VCallAndroid.izinTanda() / mintaIzinTanda() / tampilTanda(json)  // v1.9.0+: tanda penonton di atas aplikasi lain
 ```
 
 ## Berbagi layar (v1.8.0+)
@@ -37,6 +38,12 @@ WebView tidak punya `getDisplayMedia`, jadi `LayarBersama` (layanan latar depan)
   (`captureStream`) → trek WebRTC. Gambar berikutnya baru dibuat setelah yang sebelumnya diambil.
 - `'batal'` = izin ditolak; `'selesai'` = dihentikan dari notifikasi, bilah status, atau layar dikunci (Android 15+).
 - Rekaman berhenti saat panggilan berakhir, halaman berpindah, atau aplikasi ditutup dari daftar aplikasi terakhir.
+
+## Tanda di layar (v1.9.0+)
+`TandaLayar` menggambar titik & coretan penonton di atas aplikasi lain (`TYPE_APPLICATION_OVERLAY`) selama berbagi layar.
+Jendelanya tembus sentuhan, hanya ada selama ada tanda yang terlihat, dan butuh izin "Tampil di atas aplikasi lain" yang
+diminta lewat tombol di halaman, bukan saat aplikasi dibuka. Bila hanya satu aplikasi yang dibagikan (Android 14+) dan
+aplikasi itu tidak memenuhi layar, posisi tanda bisa bergeser.
 
 ## Angkat-otomatis & dering berhenti saat aplikasi ditutup (v1.7.0+)
 - Push `panggilan` dari server membawa jadwal angkat-otomatis (`angkat_mulai`, `angkat_sampai`, `angkat_token`) bila

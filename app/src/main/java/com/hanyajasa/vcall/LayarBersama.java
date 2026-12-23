@@ -88,6 +88,17 @@ public class LayarBersama extends Service {
         return bingkai;
     }
 
+    // tanda penonton di atas layar; utas utama saja, hanya ada selama berbagi
+    private static LayarBersama aktif;
+    private TandaLayar tanda;
+
+    /** Dipanggil di utas utama; diabaikan bila tidak sedang berbagi. */
+    static void tandai(String json) {
+        if (aktif == null) return;
+        if (aktif.tanda == null) aktif.tanda = new TandaLayar(aktif);
+        aktif.tanda.tambah(json);
+    }
+
     private static void kabarkan(String nama) {
         Pendengar p = pendengar;
         if (p != null) p.kejadian(nama);
@@ -138,6 +149,7 @@ public class LayarBersama extends Service {
                 return START_NOT_STICKY;
             }
             mulaiRekam(i);
+            aktif = this;
         } catch (RuntimeException e) {
             Log.w(TAG, "berbagi layar gagal", e);
             menungguMulai = false;
@@ -312,6 +324,8 @@ public class LayarBersama extends Service {
 
     @Override
     public void onDestroy() {
+        if (aktif == this) aktif = null;
+        if (tanda != null) tanda.lepas();
         if (kerja != null) {
             kerja.post(() -> {
                 berhenti = true;

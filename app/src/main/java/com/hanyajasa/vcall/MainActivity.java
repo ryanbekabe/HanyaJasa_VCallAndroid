@@ -372,6 +372,16 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void bukaIzinTanda() {
+        Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
+        try {
+            startActivity(i);
+            android.widget.Toast.makeText(this, "Aktifkan \"Tampil di atas aplikasi lain\" untuk VCall, lalu kembali.", android.widget.Toast.LENGTH_LONG).show();
+        } catch (ActivityNotFoundException e) {
+            android.widget.Toast.makeText(this, "HP ini tidak menyediakan pengaturan tersebut.", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void hentikanLayar() {
         if (berbagiLayar) LayarBersama.hentikan(this);
     }
@@ -474,6 +484,22 @@ public class MainActivity extends Activity {
         public String ambilBingkai() {
             byte[] b = LayarBersama.ambil();
             return b == null ? "" : android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP);
+        }
+
+        /** v1.9.0+: tanda dari penonton bisa digambar di atas aplikasi lain? */
+        @JavascriptInterface
+        public boolean izinTanda() {
+            return TandaLayar.diizinkan(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void mintaIzinTanda() {
+            utama.post(MainActivity.this::bukaIzinTanda);
+        }
+
+        @JavascriptInterface
+        public void tampilTanda(String json) {
+            utama.post(() -> LayarBersama.tandai(json));
         }
 
         @JavascriptInterface
