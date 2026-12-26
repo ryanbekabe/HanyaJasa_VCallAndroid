@@ -44,7 +44,7 @@ public final class PasangPembaruan {
         if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
             new AlertDialog.Builder(a)
                     .setTitle("Izinkan memasang pembaruan")
-                    .setMessage("Agar bisa memasang pembaruan sendiri, nyalakan \"Izinkan dari sumber ini\" untuk HanyaJasa VCall, "
+                    .setMessage("Agar bisa memasang pembaruan sendiri, nyalakan \"Izinkan dari sumber ini\" untuk " + a.getString(R.string.nama_aplikasi) + ", "
                             + "lalu kembali dan tekan \"Unduh & pasang\" lagi.")
                     .setPositiveButton("Buka pengaturan", (d, w) -> {
                         try {
@@ -143,7 +143,7 @@ public final class PasangPembaruan {
         int flag = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
         PackageInfo baru = pm.getPackageArchiveInfo(f.getAbsolutePath(), flag);
         if (baru == null) return "Berkas yang diunduh bukan APK yang sah.";
-        if (!a.getPackageName().equals(baru.packageName)) return "APK ini bukan HanyaJasa VCall (" + baru.packageName + ").";
+        if (!a.getPackageName().equals(baru.packageName)) return "APK ini bukan " + a.getString(R.string.nama_aplikasi) + " (" + baru.packageName + ").";
         PackageInfo lama = pm.getPackageInfo(a.getPackageName(), flag);
         long kodeBaru = Build.VERSION.SDK_INT >= 28 ? baru.getLongVersionCode() : baru.versionCode;
         long kodeLama = Build.VERSION.SDK_INT >= 28 ? lama.getLongVersionCode() : lama.versionCode;
@@ -154,7 +154,7 @@ public final class PasangPembaruan {
         }
         if (!Arrays.equals(sidikJari(baru), sidikJari(lama))) {
             return "Tanda tangan APK berbeda dari aplikasi terpasang, sehingga tidak bisa dipasang menimpa. "
-                    + "Bila Anda memakai versi debug lama, uninstall dulu lalu pasang versi terbaru dari vcall.hanyajasa.my.id/unduh.";
+                    + "Bila Anda memakai versi debug lama, uninstall dulu lalu pasang versi terbaru dari " + MainActivity.HOST + "/unduh.";
         }
         return null;
     }

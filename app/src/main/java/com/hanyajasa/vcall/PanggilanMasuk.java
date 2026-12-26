@@ -109,7 +109,7 @@ public class PanggilanMasuk extends Activity {
         akar.setBackgroundColor(0xFF0B2E6B);
         akar.setPadding((int) dp(24), (int) dp(96), (int) dp(24), (int) dp(72));
 
-        akar.addView(teks("HanyaJasa VCall", 15, 0xCCFFFFFF, false));
+        akar.addView(teks(getString(R.string.nama_aplikasi), 15, 0xCCFFFFFF, false));
         TextView nama = teks("@" + dari, 34, Color.WHITE, true);
         nama.setPadding(0, (int) dp(24), 0, (int) dp(8));
         akar.addView(nama);

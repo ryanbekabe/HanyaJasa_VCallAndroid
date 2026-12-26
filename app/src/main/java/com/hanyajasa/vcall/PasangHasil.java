@@ -26,7 +26,7 @@ public class PasangHasil extends BroadcastReceiver {
         if (status == PackageInstaller.STATUS_SUCCESS) return;
         String alasan = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
         String pesan = status == PackageInstaller.STATUS_FAILURE_ABORTED ? "Pemasangan pembaruan dibatalkan."
-                : status == PackageInstaller.STATUS_FAILURE_CONFLICT ? "Pembaruan bertabrakan dengan versi terpasang (tanda tangan berbeda?). Uninstall lalu pasang dari vcall.hanyajasa.my.id/unduh."
+                : status == PackageInstaller.STATUS_FAILURE_CONFLICT ? "Pembaruan bertabrakan dengan versi terpasang (tanda tangan berbeda?). Uninstall lalu pasang dari " + MainActivity.HOST + "/unduh."
                 : status == PackageInstaller.STATUS_FAILURE_STORAGE ? "Ruang penyimpanan HP tidak cukup untuk memasang pembaruan."
                 : "Pembaruan gagal dipasang" + (alasan != null ? ": " + alasan : ".");
         Toast.makeText(c, pesan, Toast.LENGTH_LONG).show();

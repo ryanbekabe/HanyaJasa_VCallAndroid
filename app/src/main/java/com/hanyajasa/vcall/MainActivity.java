@@ -31,13 +31,13 @@ import android.webkit.WebViewClient;
 import java.util.List;
 
 /**
- * HanyaJasa VCall: WebView yang membuka https://vcall.hanyajasa.my.id dan menambahkan satu hal yang tidak bisa
+ * HanyaJasa VCall: WebView yang membuka situs VCall (VCALL_HOST di build.gradle) dan menambahkan satu hal yang tidak bisa
  * dilakukan browser — memilih keluaran suara panggilan: speaker biasa (telinga) atau pengeras suara.
  * Halaman web memanggil jembatan JavaScript "VCallAndroid".
  */
 public class MainActivity extends Activity {
 
-    static final String HOST = "vcall.hanyajasa.my.id";
+    static final String HOST = BuildConfig.SITUS_HOST;
     static final String AWAL = "https://" + HOST + "/";
     static final int KODE_IZIN_MIK = 7;
     static final int KODE_PILIH_BERKAS = 8;
@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame()) v.loadUrl("file:///android_asset/offline.html");
+                if (r.isForMainFrame()) v.loadUrl("file:///android_asset/offline.html#" + AWAL);
             }
         });
 

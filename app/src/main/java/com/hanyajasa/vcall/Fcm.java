@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Firebase Cloud Messaging tanpa google-services.json di repo: konfigurasi publik proyek diambil dari
- * https://vcall.hanyajasa.my.id/konfig/fcm lalu disimpan, sehingga FirebaseApp bisa disiapkan saat aplikasi mati.
+ * https://<situs>/konfig/fcm lalu disimpan, sehingga FirebaseApp bisa disiapkan saat aplikasi mati.
  */
 final class Fcm {
     private static final String PREF = "fcm";

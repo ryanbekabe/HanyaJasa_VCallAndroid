@@ -16,13 +16,13 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * Cek pembaruan: membandingkan versi APK ini dengan https://vcall.hanyajasa.my.id/unduh/versi.json
+ * Cek pembaruan: membandingkan versi APK ini dengan https://<situs>/unduh/versi.json
  * ({"versi","berkas","ukuran","sha256"}, dibuat alat/ambil_apk.sh di server setelah sertifikat APK diperiksa).
  * Otomatis paling sering sekali sehari saat aplikasi dibuka, atau manual (tombol "Cek pembaruan" di beranda). Bila ada versi baru,
  * APK diunduh & dipasang dari dalam aplikasi (PasangPembaruan); pengguna tetap mengonfirmasi pemasangan.
  */
 public final class Pembaruan {
-    private static final String SITUS = "https://vcall.hanyajasa.my.id/unduh/";
+    private static final String SITUS = MainActivity.AWAL + "unduh/";
     private static final String API = SITUS + "versi.json";
     private static final long SELANG_OTOMATIS_MS = 24L * 3600 * 1000;
 
