@@ -90,7 +90,7 @@ Dibangun oleh **GitHub Actions** (`.github/workflows/build.yml`), tanpa Android 
 Situsnya ditentukan saat build; tanpa variabel ini hasilnya aplikasi server utama seperti biasa.
 
 ```bash
-VCALL_HOST=vcall.hanyajasa.it.com VCALL_ID=com.hanyajasa.vcall.itcom VCALL_NAMA="VCall IT.COM" \
+VCALL_HOST=vcall.hanyajasa.it.com VCALL_ID=com.it.hanyajasa.vcall VCALL_NAMA="VCall IT.COM" \
   VCALL_VERSI=1.10.0 gradle assembleDebug     # Gradle 8.7, JDK 17+, Android SDK 34
 ```
 - `VCALL_ID` wajib ikut diganti (build gagal bila tidak), sehingga APK terpasang berdampingan dan tidak menimpa aplikasi server utama.
