@@ -28,7 +28,7 @@ public class LayananPesan extends FirebaseMessagingService {
                     AngkatOtomatis.angkat(this, dari, video);
                     break;
                 }
-                Dering.panggilanMasuk(this, dari, video);
+                Dering.panggilanMasuk(this, dari, video, d.get("bel"), d.get("tamu"));
                 AngkatOtomatis.pantauBatal(this, dari);
                 break;
             }

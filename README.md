@@ -67,6 +67,7 @@ Server VCall mengirim pesan **Firebase Cloud Messaging** (data, prioritas tinggi
 | Pesan | Tampilan |
 |---|---|
 | `panggilan` | notifikasi kategori panggilan yang **berdering terus** (`FLAG_INSISTENT`, nada dering HP) maks. 45 detik, layar penuh `PanggilanMasuk` (juga di atas layar kunci), tombol Angkat/Tolak |
+| `panggilan` + `bel`, `tamu` (v1.11.0+) | bel rumah (QR): kanal notifikasi "Bel rumah" bernada ding-dong (`res/raw/bel.wav`), dengan nama bel & tamu |
 | `panggilan-batal` | dering berhenti; "Panggilan tak terjawab" kecuali `diangkat` |
 | `pemberitahuan` | notifikasi pesan baru |
 

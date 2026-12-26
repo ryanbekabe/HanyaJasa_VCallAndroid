@@ -22,6 +22,7 @@ public class PanggilanMasuk extends Activity {
     private static WeakReference<PanggilanMasuk> aktif = new WeakReference<>(null);
     private String dari;
     private boolean video;
+    private String bel, tamu; // terisi bila dari bel rumah (QR)
 
     static boolean tampilUntuk(String dari) {
         PanggilanMasuk a = aktif.get();
@@ -57,6 +58,8 @@ public class PanggilanMasuk extends Activity {
     private boolean baca(Intent i) {
         dari = i.getStringExtra("dari");
         video = i.getBooleanExtra("video", false);
+        bel = Dering.rapi(i.getStringExtra("bel"));
+        tamu = Dering.rapi(i.getStringExtra("tamu"));
         if (dari == null || !dari.matches("[a-z][a-z0-9_]{2,19}")) {
             finish();
             return false;
@@ -110,10 +113,12 @@ public class PanggilanMasuk extends Activity {
         akar.setPadding((int) dp(24), (int) dp(96), (int) dp(24), (int) dp(72));
 
         akar.addView(teks(getString(R.string.nama_aplikasi), 15, 0xCCFFFFFF, false));
-        TextView nama = teks("@" + dari, 34, Color.WHITE, true);
+        boolean dariBel = !bel.isEmpty();
+        TextView nama = teks(dariBel ? "\uD83D\uDD14 " + bel : "@" + dari, 34, Color.WHITE, true);
         nama.setPadding(0, (int) dp(24), 0, (int) dp(8));
         akar.addView(nama);
-        akar.addView(teks(video ? "Panggilan video masuk…" : "Panggilan suara masuk…", 17, 0xDDFFFFFF, false));
+        akar.addView(teks(dariBel ? (tamu.isEmpty() ? "Tamu" : tamu) + " menekan bel " + (video ? "video" : "suara") + "…"
+                : video ? "Panggilan video masuk…" : "Panggilan suara masuk…", 17, 0xDDFFFFFF, false));
 
         View pengisi = new View(this);
         akar.addView(pengisi, new LinearLayout.LayoutParams(1, 0, 1f));
