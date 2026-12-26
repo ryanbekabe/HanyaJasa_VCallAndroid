@@ -86,6 +86,18 @@ Dibangun oleh **GitHub Actions** (`.github/workflows/build.yml`), tanpa Android 
 - Tag `vX.Y.Z` → APK rilis bertanda tangan dilampirkan ke **Releases** (butuh secret `VCALL_KEYSTORE_BASE64` dan
   `VCALL_KEYSTORE_SANDI`, alias `vcall`). Tag tanpa secret sengaja gagal, supaya kunci tanda tangan tidak pernah berganti.
 
+### Untuk server VCall lain
+Situsnya ditentukan saat build; tanpa variabel ini hasilnya aplikasi server utama seperti biasa.
+
+```bash
+VCALL_HOST=vcall.hanyajasa.it.com VCALL_ID=com.hanyajasa.vcall.itcom VCALL_NAMA="VCall IT.COM" \
+  VCALL_VERSI=1.10.0 gradle assembleDebug     # Gradle 8.7, JDK 17+, Android SDK 34
+```
+- `VCALL_ID` wajib ikut diganti (build gagal bila tidak), sehingga APK terpasang berdampingan dan tidak menimpa aplikasi server utama.
+- Tautan ruang, cek pembaruan (`/unduh/versi.json`), dan konfigurasi Firebase (`/konfig/fcm`) mengikuti `VCALL_HOST`.
+- Dering saat aplikasi ditutup perlu ID baru itu didaftarkan di proyek Firebase server tersebut; `paketAndroid` di
+  `server/fcm.go` (repo HanyaJasa_Panggil) juga harus sama.
+
 ## Kunci tanda tangan
 
 - Keystore PKCS12 alias `vcall` disimpan di VPS: `/etc/hanyajasa-panggil/kunci-apk/` (root, 600) — **jangan pernah di-commit**, dan cadangkan.

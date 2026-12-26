@@ -7,16 +7,33 @@ def versiNama = (System.getenv('VCALL_VERSI') ?: '1.0.0').trim()
 def versiBagian = versiNama.tokenize('-')[0].tokenize('.').collect { it.isInteger() ? it.toInteger() : 0 } + [0, 0, 0]
 def versiKode = versiBagian[0] * 10000 + versiBagian[1] * 100 + versiBagian[2]
 
+// Situs yang dibuka aplikasi. Bawaan: server utama. Untuk server lain isi VCALL_HOST, VCALL_ID, dan (opsional) VCALL_NAMA;
+// ID wajib berbeda supaya APK-nya terpasang berdampingan dan tidak pernah menimpa aplikasi pengguna server utama.
+def hostUtama = 'vcall.hanyajasa.my.id'
+def idUtama = 'com.hanyajasa.vcall'
+def situsHost = (System.getenv('VCALL_HOST') ?: hostUtama).trim()
+def aplikasiId = (System.getenv('VCALL_ID') ?: idUtama).trim()
+def aplikasiNama = (System.getenv('VCALL_NAMA') ?: 'HanyaJasa VCall').trim()
+if (!(situsHost ==~ /[a-z0-9-]+(\.[a-z0-9-]+)+/)) {
+    throw new GradleException("VCALL_HOST harus nama domain saja (mis. vcall.contoh.id), bukan '${situsHost}'")
+}
+if ((situsHost == hostUtama) != (aplikasiId == idUtama)) {
+    throw new GradleException("VCALL_HOST dan VCALL_ID harus diganti bersamaan (host '${situsHost}', ID '${aplikasiId}')")
+}
+
 android {
     namespace 'com.hanyajasa.vcall'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.hanyajasa.vcall'
+        applicationId aplikasiId
         minSdk 24
         targetSdk 34
         versionCode versiKode
         versionName versiNama
+        buildConfigField 'String', 'SITUS_HOST', "\"${situsHost}\""
+        manifestPlaceholders = [situsHost: situsHost]
+        resValue 'string', 'nama_aplikasi', aplikasiNama
     }
 
     signingConfigs {

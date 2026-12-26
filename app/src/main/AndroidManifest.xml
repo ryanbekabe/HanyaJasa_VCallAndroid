@@ -51,13 +51,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Tautan ruang https://vcall.hanyajasa.my.id/r/KODE (dari WhatsApp/QR) dibuka di aplikasi -->
+            <!-- Tautan ruang https://<situs>/r/KODE (dari WhatsApp/QR; situs diatur di build.gradle) dibuka di aplikasi -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="vcall.hanyajasa.my.id" android:pathPrefix="/r/" />
-                <data android:scheme="https" android:host="vcall.hanyajasa.my.id" android:pathPrefix="/@" />
+                <data android:scheme="https" android:host="${situsHost}" android:pathPrefix="/r/" />
+                <data android:scheme="https" android:host="${situsHost}" android:pathPrefix="/@" />
             </intent-filter>
         </activity>
 
